@@ -1,3 +1,4 @@
+#include <stdexcept>
 #include "Plugin.h"
 #include "Data_Source.h"
 #include "Module_Data.h"
@@ -11,6 +12,7 @@ Named_List<Module_Data> *Globals = nullptr;
 void (*Debug)(bool Enable);
 void (*Set_Paths)(std::string Resources);
 std::string (*Scan)(std::string Name, std::string Path);
+std::string (*Scan_Graphics)(std::string Path) = nullptr;
 bool (*Open)(std::string Name, std::string File, std::string Mode);
 void (*Close)(std::string Name);
 std::string (*Read)(std::string Name);
@@ -65,6 +67,7 @@ extern "C" void Init_Globals(std::string Name, Named_List<Module_Data> *Shared_G
 	Assign("Debug", Debug);
 	Assign("Set_Paths", Set_Paths);
 	Assign("Scan", Scan);
+	Assign("Scan_Graphics", Scan_Graphics);
 	Assign("Open", Open);
 	Assign("Close", Close);
 	Assign("Read", Read);
@@ -124,6 +127,12 @@ extern "C" void Interpreter(Data_Source *Data)
 		*Data >> Resources;
 		Set_Paths(Resources);
 	}
+    else if(Command == "Scan_Graphics")
+    {
+        std::string Path; *Data >> Path;
+        if(!Scan_Graphics) throw std::runtime_error("Files plugin does not support Scan_Graphics");
+        Data->Return_Value(Scan_Graphics(Path));
+    }
 	else if(Command == "Scan")
 	{
 		std::string Name;
@@ -289,4 +298,10 @@ extern "C" void Interpreter(Data_Source *Data)
 			std::cout << "\tError: " << Command << " not found in Files Dictionary" << std::endl;
 		}
 	}
+}
+
+extern "C" void Shutdown()
+{
+    Module.Unload();
+    Globals = nullptr;
 }
